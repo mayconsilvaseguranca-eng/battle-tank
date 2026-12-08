@@ -717,13 +717,13 @@ function render(force){hud();const home=!(local||R);$('#home').hidden=!home;$('#
 
 const qrc={};
 function qrSvg(u){if(qrc[u])return qrc[u];try{if(window.qrcode){const q=window.qrcode(0,'M');q.addData(u);q.make();return qrc[u]=q.createSvgTag(4,2)}}catch(e){}return '<span style="color:#123;font-size:13px;text-align:center">QR indisponível. Use o link ou o código.</span>'}
-const roomLink=()=>ARTURL+'#sala-'+code;
+const roomLink=()=>(window.claude&&window.claude.use?ARTURL:SITEURL)+'#sala-'+code;
 function lobbyHtml(){const c=G.cfg,host=amHost()&&G.h===myPeer,n=G.p.length,team=c.m==='team';
  const fk=c.fl==='auto'?(n<=3?'full':n<=6?'mid':'light'):c.fl,F=FL[fk];
  const nt=team?Math.min(Math.max(2,Math.ceil(G.p.filter(p=>!p.b).length/c.ts)),Math.floor(10/c.ts)):0;
  const teamCols=team?Array.from({length:nt},(_,t)=>{const ps=G.p.filter(p=>p.tm===t);return `<div class="team" style="--tc:${TC[t]}"><h4>Equipe ${TN[t]} <span class="muted">${ps.length}/${c.ts}</span></h4>${ps.map(plRow).join('')}${me.tm!==t?`<button data-tm="${t}">Entrar aqui</button>`:''}</div>`}).join(''):'';
  const sel=(k,opts)=>host?`<select data-cfg="${k}">${opts.map(([v,l])=>`<option value="${v}"${String(c[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select>`:`<b>${esc((opts.find(o=>String(o[0])===String(c[k]))||[])[1])}</b>`;
- const qr=local?'':`<div class="card"><h3>Convide pelo celular</h3><div class="qrbox"><div class="qr">${qrSvg(roomLink())}</div><div><p>Aponte a câmera do celular para o QR: abre esta sala direto, é só digitar o nome.</p><div class="row"><button data-a="copylink">Copiar link</button><button data-a="copy">Copiar código</button></div><small>Quem entrar precisa estar logado no Claude e ter acesso a esta página como Colaborador.</small></div></div><p class="link">${esc(roomLink())}</p></div>`;
+ const qr=local?'':`<div class="card"><h3>Convide pelo celular</h3><div class="qrbox"><div class="qr">${qrSvg(roomLink())}</div><div><p>Aponte a câmera do celular para o QR: abre esta sala direto, é só digitar o nome.</p><div class="row"><button data-a="copylink">Copiar link</button><button data-a="copy">Copiar código</button></div><small>${window.claude&&window.claude.use?'Quem entrar precisa estar logado no Claude e ter acesso a esta página como Colaborador.':'Abre em qualquer celular, sem conta. Também dá para digitar o código no menu.'}</small></div></div><p class="link">${esc(roomLink())}</p></div>`;
  return `<section class="band lobby">
  <div class="lh"><h2>${local?'Treino contra bots':'Sala <span class="code">'+esc(code)+'</span>'}</h2><button data-a="leave">Sair</button></div>
  <div class="lg"><div class="lcol"><div class="card"><h3>Tripulação · ${n}/10</h3>
@@ -844,7 +844,7 @@ function drawNav(){const el=$('#nav');if(!nav){el.hidden=true;return}el.hidden=f
   h+=`${online()?`<div class="tabs"><button data-a="nsg" class="${rm?'':'on'}">Link do jogo</button><button data-a="nsr" class="${rm?'on':''}">Esta sala (${esc(code)})</button></div>`:''}
   <div class="share"><div class="qr">${qrSvg(u)}</div><div><p>${rm?'Escaneando este QR, a pessoa abre o Armada já dentro da sala '+esc(code)+'.':'Aponte a câmera do celular para este QR para abrir o Armada.'}</p><p class="link">${esc(u)}</p>
   <div class="row"><button class="pri" data-a="ncopy">Copiar link</button></div>
-  <small>${rm?'O convite da sala abre no Claude: a pessoa precisa estar logada e ter acesso de Colaborador a esta página.':'Abre em qualquer celular ou computador, sem precisar de conta.'}</small></div></div>`}
+  <small>${rm&&window.claude&&window.claude.use?'O convite da sala abre no Claude: a pessoa precisa estar logada e ter acesso de Colaborador a esta página.':'Abre em qualquer celular ou computador, sem precisar de conta.'}</small></div></div>`}
  else if(nav.v==='tut'){const S=tutSteps(),i=Math.max(0,Math.min(nav.tut,S.length-1)),st=S[i],last=i===S.length-1;
   h+=`<div class="tstep"><div class="tvis">${st.v}</div><div class="ttext"><p class="muted" style="margin:0 0 4px">Passo ${i+1} de ${S.length}</p><h3>${st.t}</h3>${st.p}</div></div>
   <div class="row"><div class="dots">${S.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><span style="flex:1"></span><button data-a="tprev"${i?'':' disabled'}>Anterior</button><button class="pri" data-a="tnext">${last?(inRoom?'Entendi':'Começar a campanha'):'Próximo'}</button></div>`}
@@ -923,7 +923,91 @@ function act(a,b){
 
 setInterval(tick,400);setInterval(hud,250);
 render(true);
-const use=window.claude&&window.claude.use?window.claude.use('room'):Promise.resolve(null);
+const MQ=(()=>{
+  const te=new TextEncoder(),td=new TextDecoder();
+  const cat=parts=>{let n=0;parts.forEach(p=>n+=p.length);const o=new Uint8Array(n);let k=0;parts.forEach(p=>{o.set(p,k);k+=p.length;});return o;};
+  const u16=n=>new Uint8Array([n>>8&255,n&255]);
+  const str=s=>{const b=te.encode(s);return cat([u16(b.length),b]);};
+  const rem=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d);}while(n>0);return new Uint8Array(o);};
+  const pkt=(h,body)=>cat([new Uint8Array([h]),rem(body.length),body]);
+  function Client(urls,opts){
+    const me={connected:false,subs:new Set(),onmessage:null,onstatus:null,ended:false,url:null};
+    let ws=null,buf=new Uint8Array(0),pingT=null,retryT=null,tries=0,pid=1,urlIdx=0,everOk=false;
+    const status=s=>{me.status=s;me.onstatus&&me.onstatus(s);};
+    function send(b){if(ws&&ws.readyState===1)try{ws.send(b);}catch(e){}}
+    function open(){
+      if(me.ended)return;const url=urls[urlIdx%urls.length];me.url=url;status('conectando');
+      try{ws=new WebSocket(url,'mqtt');}catch(e){return fail();}
+      ws.binaryType='arraybuffer';let okT=setTimeout(()=>{if(!me.connected)try{ws.close();}catch(e){}},7000);
+      ws.onopen=()=>{
+        const w=opts.will,flags=0x02|(w?0x04|(w.retain?0x20:0):0);
+        const vh=cat([str('MQTT'),new Uint8Array([4,flags]),u16(opts.keepalive||30)]);
+        const pl=[str(opts.clientId+'-'+Math.random().toString(36).slice(2,7))];
+        if(w)pl.push(str(w.topic),str(w.payload||''));
+        send(pkt(0x10,cat([vh,...pl])));};
+      ws.onmessage=e=>{buf=cat([buf,new Uint8Array(e.data)]);
+        for(;;){if(buf.length<2)return;let m=1,len=0,i=1,b;do{if(i>=buf.length)return;b=buf[i++];len+=(b&127)*m;m*=128;}while(b&128);
+          if(buf.length<i+len)return;const h=buf[0],body=buf.slice(i,i+len);buf=buf.slice(i+len);
+          const type=h>>4;
+          if(type===2){clearTimeout(okT);if(body[1]!==0){try{ws.close();}catch(e){}return;}
+            me.connected=true;everOk=true;tries=0;status('ok');
+            me.subs.forEach(t=>subPkt(t));
+            clearInterval(pingT);pingT=setInterval(()=>send(new Uint8Array([0xc0,0])),(opts.keepalive||30)*600);
+            me.onconnect&&me.onconnect();}
+          else if(type===3){const n=(body[0]<<8)|body[1];const topic=td.decode(body.slice(2,2+n));let p=2+n;if((h>>1)&3)p+=2;
+            let txt=td.decode(body.slice(p));try{me.onmessage&&me.onmessage(topic,txt,!!(h&1));}catch(err){console.error(err);}}
+        }};
+      ws.onclose=()=>{clearTimeout(okT);clearInterval(pingT);const was=me.connected;me.connected=false;buf=new Uint8Array(0);if(!was&&!everOk)urlIdx++;fail();};
+      ws.onerror=()=>{};
+    }
+    function fail(){if(me.ended)return;status(tries>2?'erro':'conectando');clearTimeout(retryT);retryT=setTimeout(open,Math.min(8000,800*2**tries++));}
+    function subPkt(t){send(pkt(0x82,cat([u16(pid++&0xffff||1),str(t),new Uint8Array([0])])));}
+    me.sub=t=>{me.subs.add(t);if(me.connected)subPkt(t);};
+    me.unsub=t=>{me.subs.delete(t);if(me.connected)send(pkt(0xa2,cat([u16(pid++&0xffff||1),str(t)])));};
+    me.pub=(t,payload,retain)=>{if(!me.connected)return false;send(pkt(0x30|(retain?1:0),cat([str(t),te.encode(payload)])));return true;};
+    me.end=()=>{me.ended=true;clearTimeout(retryT);clearInterval(pingT);if(ws){send(new Uint8Array([0xe0,0]));setTimeout(()=>{try{ws.close();}catch(e){}},60);}me.connected=false;};
+    me.kick=()=>{if(me.ended)return;tries=0;clearTimeout(retryT);if(!me.connected&&(!ws||ws.readyState>1))open();};
+    open();return me;
+  }
+  return{Client};
+})();
+
+
+/* Sala online fora do Claude: mesma interface do canal do Claude, por MQTT público */
+const ONCLAUDE=!!(window.claude&&window.claude.use);
+const BROKERS=(()=>{let o=null;try{o=new URLSearchParams(location.search).get('broker')}catch(e){}return o?[o]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt']})();
+function mqttRoomFactory(){
+ const myId=Math.random().toString(36).slice(2,12);
+ return {join:async name=>{
+  const P='armada-mss/v1/'+name+'/',L={},PL=[],peers=new Map();let pres={},hb=null,pr=null;
+  const cli=MQ.Client(BROKERS,{clientId:'ar-'+myId,keepalive:20,will:{topic:P+'p/'+myId,payload:'',retain:true}});
+  const mk=(id,v)=>Object.freeze({peer:id,by:null,isMe:id===myId,sameTab:id===myId,kind:'viewer',guest:false,presence:v.pr||{},updatedAt:v.at});
+  const list=()=>{const a=[mk(myId,{pr:pres,at:Date.now()})];peers.forEach((v,id)=>{if(id!==myId)a.push(mk(id,v))});return a};
+  const fire=()=>{const a=list();PL.forEach(f=>{try{f({peers:a,joined:[],left:[],updated:[]})}catch(e){console.error(e)}})};
+  const pubPres=()=>cli.pub(P+'p/'+myId,JSON.stringify({pr:pres,ts:Date.now()}),true);
+  cli.onconnect=()=>{pubPres();fire()};
+  cli.onmessage=(t,txt,retained)=>{
+   if(t.startsWith(P+'p/')){const id=t.slice(P.length+2);if(id===myId)return;
+    if(!txt){if(peers.delete(id))fire();return}
+    let v;try{v=JSON.parse(txt)}catch(e){return}
+    if(retained&&Math.abs(Date.now()-(+v.ts||0))>25000)return;
+    const old=peers.get(id);peers.set(id,{pr:v.pr&&typeof v.pr==='object'?v.pr:{},at:Date.now()});
+    if(!old||JSON.stringify(old.pr)!==JSON.stringify(v.pr))fire();return}
+   if(t===P+'e'){let m;try{m=JSON.parse(txt)}catch(e){return}if(!m||typeof m.tp!=='string')return;
+    const from=String(m.from||'');if(from!==myId&&peers.has(from))peers.get(from).at=Date.now();
+    (L[m.tp]||[]).forEach(f=>{try{f({peer:from,by:null,isMe:from===myId,sameTab:from===myId,kind:'viewer',guest:false,topic:m.tp,data:m.d})}catch(e){console.error(e)}})}};
+  cli.sub(P+'p/+');cli.sub(P+'e');
+  hb=setInterval(()=>{pubPres();const now=Date.now();let ch=false;peers.forEach((v,id)=>{if(now-v.at>16000){peers.delete(id);ch=true}});if(ch)fire()},5000);
+  return {name,
+   emit:async(tp,d)=>{cli.pub(P+'e',JSON.stringify({tp,d,from:myId}))},
+   on:(tp,f)=>{(L[tp]=L[tp]||[]).push(f);return()=>{L[tp]=L[tp].filter(x=>x!==f)}},
+   presence:async p=>{pres={...pres,...p};for(const k in p)if(p[k]===null)delete pres[k];clearTimeout(pr);pr=setTimeout(pubPres,60);fire()},
+   peers:list,
+   onPeers:f=>{PL.push(f);setTimeout(()=>f({peers:list(),joined:[],left:[],updated:[]}),0);return()=>{}},
+   connected:()=>cli.connected,onConnection:()=>()=>{},
+   leave:async()=>{clearInterval(hb);cli.pub(P+'p/'+myId,'',true);setTimeout(()=>cli.end(),150)}}}}}
+
+const use=ONCLAUDE?window.claude.use('room'):Promise.resolve(mqttRoomFactory());
 use.then(r=>{room=r;roomTried=true;$('#net').textContent=r?'Online pronto: crie uma sala ou entre com um código.':'Online indisponível nesta visualização. Dá para treinar contra bots.';
  if(r&&invite&&me.n&&!(local||R)){creator=false;enterRoom(invite)}}).catch(()=>{roomTried=true;$('#net').textContent='Online indisponível nesta visualização. Dá para treinar contra bots.'});
 }

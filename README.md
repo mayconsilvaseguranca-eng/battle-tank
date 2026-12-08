@@ -3,13 +3,13 @@
 Batalha naval no navegador, feita principalmente para celular. Navios com formatos diferentes (L, T, Z e convés largo), rodadas em que todos atiram ao mesmo tempo, campanha solo e partidas online para até 10 jogadores.
 
 - **Jogar:** `index.html`
-- **Versão online (salas para até 10 jogadores):** https://claude.ai/artifact/FMFzkhKWfM9D634bWiKH4b
+- **Site:** https://mayconsilvaseguranca-eng.github.io/battle-tank/
 
 ## Modos
 
 - **Campanha solo:** 8 missões contra bots, do iniciante ao veterano. O progresso fica salvo no navegador.
 - **Treino livre:** escolha quantos bots, o tamanho da frota e as regras.
-- **Sala online:** crie uma sala, mande o código ou o QR code e jogue com até 10 pessoas, todos contra todos ou em equipes de 2 a 5. As salas online funcionam só na versão do claude.ai; aqui no GitHub Pages ficam disponíveis a campanha e o treino.
+- **Sala online:** crie uma sala, mande o código ou o QR code e jogue com até 10 pessoas, todos contra todos ou em equipes de 2 a 5. Ninguém precisa de conta: a conexão usa servidores MQTT públicos e grátis (EMQX e HiveMQ), como o Damas & Truques. Quem cria a sala é o anfitrião; se ele sair, outro jogador assume.
 
 ## Como jogar
 
