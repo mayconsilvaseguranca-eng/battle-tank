@@ -319,6 +319,7 @@ body[data-tema=pirata] .board.mini,body[data-tema=viking] .board.mini{background
 <script>
 {
 const ARTURL='https://claude.ai/artifact/FMFzkhKWfM9D634bWiKH4b';
+const SITEURL='https://mayconsilvaseguranca-eng.github.io/battle-tank/';
 const SH={P:{n:'Porta-aviões',c:[[0,0],[1,0],[2,0],[3,0],[1,1],[2,1]],d:'6 casas em convés largo. Habilidade: reconhecimento.'},
 E:{n:'Encouraçado',c:[[0,0],[1,0],[2,0],[3,0],[4,0]],d:'5 em linha. Habilidade: salva tripla.'},
 S:{n:'Submarino',c:[[0,0],[1,0],[2,0]],d:'3 em linha. Habilidade: torpedo.'},
@@ -839,11 +840,11 @@ function drawNav(){const el=$('#nav');if(!nav){el.hidden=true;return}el.hidden=f
   <button data-a="ntut">Como jogar<small>tutorial em 6 passos</small></button>
   <button data-a="nfleet">Navios<small>formatos e habilidades</small></button>
   ${inRoom?'<button data-a="nleave" class="danger">Sair da sala<small>volta para a tela inicial</small></button>':''}</div>`;
- else if(nav.v==='share'){const rm=nav.room&&online(),u=rm?roomLink():ARTURL;nav.u=u;
+ else if(nav.v==='share'){const rm=nav.room&&online(),u=rm?roomLink():SITEURL;nav.u=u;
   h+=`${online()?`<div class="tabs"><button data-a="nsg" class="${rm?'':'on'}">Link do jogo</button><button data-a="nsr" class="${rm?'on':''}">Esta sala (${esc(code)})</button></div>`:''}
   <div class="share"><div class="qr">${qrSvg(u)}</div><div><p>${rm?'Escaneando este QR, a pessoa abre o Armada já dentro da sala '+esc(code)+'.':'Aponte a câmera do celular para este QR para abrir o Armada.'}</p><p class="link">${esc(u)}</p>
   <div class="row"><button class="pri" data-a="ncopy">Copiar link</button></div>
-  <small>Para abrir, a pessoa precisa estar logada no Claude e ter acesso a esta página. Para jogar online o acesso tem que ser de Colaborador: libere no botão Compartilhar do Claude, no topo da página do jogo.</small></div></div>`}
+  <small>${rm?'O convite da sala abre no Claude: a pessoa precisa estar logada e ter acesso de Colaborador a esta página.':'Abre em qualquer celular ou computador, sem precisar de conta.'}</small></div></div>`}
  else if(nav.v==='tut'){const S=tutSteps(),i=Math.max(0,Math.min(nav.tut,S.length-1)),st=S[i],last=i===S.length-1;
   h+=`<div class="tstep"><div class="tvis">${st.v}</div><div class="ttext"><p class="muted" style="margin:0 0 4px">Passo ${i+1} de ${S.length}</p><h3>${st.t}</h3>${st.p}</div></div>
   <div class="row"><div class="dots">${S.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><span style="flex:1"></span><button data-a="tprev"${i?'':' disabled'}>Anterior</button><button class="pri" data-a="tnext">${last?(inRoom?'Entendi':'Começar a campanha'):'Próximo'}</button></div>`}
