@@ -1,86 +1,45 @@
-# Lendas da Masmorra
+# Armada — batalha naval
 
-Roguelike de ação no navegador, para PC e celular. Você escolhe um herói, atravessa as 50 salas do mundo, sobe de nível, junta habilidades e enfrenta chefes com mecânicas no estilo MMORPG.
+Batalha naval no navegador, feita principalmente para celular. Navios com formatos diferentes (L, T, Z e convés largo), rodadas em que todos atiram ao mesmo tempo, campanha solo e partidas online para até 10 jogadores.
 
 - **Jogar:** `index.html`
-- **Versão de teste:** `teste.html` (vida infinita, pular salas, ir direto aos chefes e outros atalhos; o save é separado do jogo normal)
+- **Versão online (salas para até 10 jogadores):** https://claude.ai/artifact/FMFzkhKWfM9D634bWiKH4b
+
+## Modos
+
+- **Campanha solo:** 8 missões contra bots, do iniciante ao veterano. O progresso fica salvo no navegador.
+- **Treino livre:** escolha quantos bots, o tamanho da frota e as regras.
+- **Sala online:** crie uma sala, mande o código ou o QR code e jogue com até 10 pessoas, todos contra todos ou em equipes de 2 a 5. As salas online funcionam só na versão do claude.ai; aqui no GitHub Pages ficam disponíveis a campanha e o treino.
 
 ## Como jogar
 
-- **PC:** WASD ou setas para andar.
-- **Celular:** arraste o dedo na tela para usar o joystick.
-- O herói ataca sozinho o inimigo mais perto, **só quando está parado**. Ande para desviar e pare para atacar.
-- Cada nível dá uma escolha de 1 entre 3 habilidades.
-- Se você morrer, o mundo recomeça da sala 1, até você derrotar o último chefe dele.
-- As gemas ficam guardadas entre as partidas e servem para melhorar o herói na Forja.
+1. Posicione a frota. Toque num navio, toque no mar para ver onde ele fica e toque de novo para fixar. Use **Girar** e **Espelhar**, ou **Aleatório**.
+2. Escolha um inimigo na barra de cima e toque numa casa do mar dele.
+3. Quando todos travam a jogada (ou o tempo acaba), os tiros caem ao mesmo tempo.
+4. Vence o último jogador ou a última equipe com algum navio flutuando.
 
-## Heróis
+## Navios
 
-| Herói | Arma | Ataques por segundo | Estilo |
+| Navio | Formato | Casas | Habilidade |
 |---|---|---|---|
-| Guerreiro | Espada | 1,4 | Golpes em meia-lua que atravessam inimigos e cortam projéteis |
-| Arqueira | Arco | 1,0 | Flechas de longe |
-| Mago | Cajado | 0,8 | Bolas de fogo que explodem em área |
+| Porta-aviões | convés largo | 6 | Reconhecimento 3×3 |
+| Encouraçado | linha | 5 | Salva de 3 tiros |
+| Submarino | linha | 3 | Torpedo que corre até 6 casas |
+| Destróier | L | 4 | — |
+| Fragata | T | 4 | — |
+| Corveta | Z | 4 | — |
+| Lancha | linha | 2 | — |
 
-## Mundo 1: Campos Verdes
+Temas visuais: **Marinha de Aço**, **Piratas** e **Vikings** (escolha no menu).
 
-| Sala | Mini-chefe | Sala | Chefe | Mecânica principal |
-|---|---|---|---|---|
-| 5 | Ogro Chefe | 10 | Rei Gosma | Matar as gosminhas antes que cheguem ao rei |
-| 15 | Cogumelo Ancião | 20 | Rainha Abelha | Destruir as colmeias antes de a barra encher |
-| 25 | Capitão Esqueleto | 30 | Guardião do Bosque | Esconder-se atrás de um pilar |
-| 35 | Lobo Alfa | 40 | Rei Ogro | Entrar no círculo seguro |
-| 45 | Zangão Gigante | 50 | Dragão Esmeralda | Todas as mecânicas juntas |
+## Regras para salas grandes
 
-## Mundo 2: Deserto Dourado
-
-Liberado ao vencer o Mundo 1. Cada partida começa no nível 1, só com a força da Forja.
-
-| Sala | Mini-chefe | Sala | Chefe | Mecânica principal |
-|---|---|---|---|---|
-| 5 | Bandido do Deserto | 10 | Golem Ancião | Chão que some: rachaduras viram buracos |
-| 15 | Rainha Escorpião | 20 | Escaravelho Rei | Escudo direcional: acertar as costas |
-| 25 | Abutre Gigante | 30 | Verme Colossal | Areia movediça que puxa para o centro |
-| 35 | Cobra Rainha | 40 | Esfinge do Vento | Tempestade fecha a arena: corrida contra o tempo |
-| 45 | Cavaleiro Negro | 50 | Faraó Amaldiçoado | Todas, mais a fase de clones (só o verdadeiro tem sombra) |
-
-Todo chefe também tem ataques que aparecem conforme a luta demora e entra em fúria se a luta passar de 2,5 a 3 minutos. ## Mundo 3: Vulcão de Lava
-
-Liberado ao vencer o Mundo 2. Salas com poucos inimigos (2 a 4), cada um com ataques avisados para aprender e esquivar.
-
-| Sala | Mini-chefe | Sala | Chefe | Mecânica principal |
-|---|---|---|---|---|
-| 5 | Diabinho Chefe | 10 | Ferreiro Demônio | Chão de brasas em xadrez |
-| 15 | Salamandra Rainha | 20 | Fênix | Ovo: quebre antes que ela renasça |
-| 25 | Golem de Magma Ancião | 30 | Titã de Magma | Rios de lava que varrem a arena |
-| 35 | Morcego de Brasa Gigante | 40 | Rei Diabo | Espiral de fogo para sobreviver |
-| 45 | Cavaleiro Negro | 50 | Dragão de Lava | Todas as quatro |
-
-## Progresso fora da Forja (menu 🎒 Progresso)
-
-- Nível de cada herói (até 20), com passivas nos níveis 5, 10 e 15.
-- Itens no estilo Archero (menu 🗡️ Itens): 6 espaços (arma, armadura, 2 anéis, bracelete, amuleto), 5 raridades (Comum a Lendário), 3 modelos por tipo com efeito próprio a partir do Épico, fusão de 3 itens do mesmo tipo e raridade e baús comprados com gemas.
-- Relíquias dos chefes finais e desafios com bônus permanentes.
-
-Os mundos 4 e 5 estão em construção.
-
-## Habilidades
-
-O dano segue a fórmula do Archero 2:
-
-```
-Dano final = base × (1 + soma ATK) × (1 + soma DMG) × (1 + soma DMG da arma principal)
-Velocidade de ataque = base × (1 + soma dos bônus) × menor multiplicador das habilidades carregadas
-```
-
-O limite é de 4 ataques por segundo, e o intervalo entre ataques é arredondado para 1/30 de segundo.
-
-## Progresso salvo
-
-- Aberto no claude.ai, o progresso fica salvo na conta de cada jogador.
-- Aberto aqui (GitHub Pages ou o arquivo direto), fica salvo só no navegador de quem joga.
-- Se você fechar o jogo no meio de uma partida, ele volta na mesma sala.
+- A frota e o mar diminuem com mais gente: 11×11 para 2–3 jogadores, 10×10 para 4–6, 9×9 para 7–10.
+- Com 5 ou mais vivos, cada mar aceita no máximo 3 tiros por rodada.
+- Depois de algumas rodadas vem a **tempestade**: o tiro normal acerta 2 casas.
 
 ## Publicar no GitHub Pages
 
 Settings → Pages → Source: **Deploy from a branch** → Branch: `main`, pasta `/ (root)` → Save.
+
+O jogo anterior deste repositório (Lendas da Masmorra) continua no histórico do Git.
