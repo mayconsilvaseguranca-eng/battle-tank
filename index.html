@@ -121,7 +121,7 @@ input,select{min-height:46px;border-radius:9px;border:1px solid var(--line);back
 
 
 <style>
-.menu{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.menu{max-width:640px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .menu .card{display:grid;gap:12px}
 .menu label{font-weight:600;font-size:14px}
 .menu .big{font-size:19px;min-height:54px}
@@ -166,7 +166,6 @@ input,select{min-height:46px;border-radius:9px;border:1px solid var(--line);back
   <div class="sub"><button data-a="tut">Como jogar</button><button data-a="fleet">Navios</button><button data-a="share">Compartilhar</button></div>
   <p id="net" class="muted">Conectando ao canal multiplayer…</p>
  </div>
- <div class="card camp" id="camp"></div>
 </div>
 </section>
 
@@ -320,6 +319,7 @@ body[data-tema=pirata] .board.mini,body[data-tema=viking] .board.mini{background
 <script>
 {
 const ARTURL='https://claude.ai/artifact/FMFzkhKWfM9D634bWiKH4b';
+const SITEURL='https://mayconsilvaseguranca-eng.github.io/battle-tank/';
 const SH={P:{n:'Porta-aviões',c:[[0,0],[1,0],[2,0],[3,0],[1,1],[2,1]],d:'6 casas em convés largo. Habilidade: reconhecimento.'},
 E:{n:'Encouraçado',c:[[0,0],[1,0],[2,0],[3,0],[4,0]],d:'5 em linha. Habilidade: salva tripla.'},
 S:{n:'Submarino',c:[[0,0],[1,0],[2,0]],d:'3 em linha. Habilidade: torpedo.'},
@@ -585,8 +585,8 @@ function getCamp(){try{return Math.max(0,Math.min(MIS.length,parseInt(localStora
 function setCamp(v){try{localStorage.setItem('armada.camp',String(v))}catch(e){}}
 function startMission(i){if(!nameOK()||!MIS[i])return;closeNav();const m=MIS[i];local=true;myPeer='me';creator=true;G=null;H=null;me.tm=-1;ui.sel=-1;ui.pend=null;tick();
  Object.assign(G.cfg,m.c);G.mis=i;H.lp='';syncLobby();startGame();if(m.st)G.st=m.st;bcast();render(true)}
-function campHtml(){const done=getCamp();return `<h3>Campanha solo</h3><p class="muted">${done>=MIS.length?'Campanha completa! Rejogue qualquer missão.':done+' de '+MIS.length+' missões cumpridas'}</p><div class="mbar"><i style="width:${done/MIS.length*100}%"></i></div>
- <ol class="mis">${MIS.map((m,i)=>`<li class="${i<done?'ok':i===done?'cur':'lock'}"><span class="mn">${i+1}</span><div><b>${m.n}</b><small>${m.d}</small></div>${i<=done?`<button data-a="mis" data-m="${i}"${i===done?' class="pri"':''}>${i<done?'Rejogar':'Jogar'}</button>`:'<span class="muted" style="font-size:13px">bloqueada</span>'}</li>`).join('')}</ol>`}
+function campHtml(){const done=getCamp();return `<div class="camp" style="display:grid;gap:12px"><p class="muted">${done>=MIS.length?'Campanha completa! Rejogue qualquer missão.':done+' de '+MIS.length+' missões cumpridas'}</p><div class="mbar"><i style="width:${done/MIS.length*100}%"></i></div>
+ <ol class="mis">${MIS.map((m,i)=>`<li class="${i<done?'ok':i===done?'cur':'lock'}"><span class="mn">${i+1}</span><div><b>${m.n}</b><small>${m.d}</small></div>${i<=done?`<button data-a="mis" data-m="${i}"${i===done?' class="pri"':''}>${i<done?'Rejogar':'Jogar'}</button>`:'<span class="muted" style="font-size:13px">bloqueada</span>'}</li>`).join('')}</ol></div>`}
 
 /* ---------- anfitrião ---------- */
 function newLobby(){return {v:1,e:1,h:myPeer,gid:'',ph:'lobby',cfg:{m:'ffa',ts:2,nb:local?5:0,b:1,fl:'auto',t:25,k:0},g:10,fs:'',fk:'',r:0,left:0,st:0,p:[],bd:[],lk:[],in:'',rc:[],lg:[],w:''}}
@@ -706,7 +706,7 @@ function hud(){const h=$('#hud');if(!h)return;const lb=$('#leaveb');if(lb)lb.hid
  h.innerHTML=`<span>${local?(G&&G.mis!=null?'Missão '+(G.mis+1):'Treino'):'Sala <b>'+esc(code)+'</b>'}</span><span>${ph}</span>${storm}${tmr}`}
 let flT=0;function flash(m){const f=$('#flash');f.textContent=m;f.classList.add('on');clearTimeout(flT);flT=setTimeout(()=>f.classList.remove('on'),3600)}
 
-function showHome(){const s=ui.scr;{const tl={aco:'Marinha de Aço',pirata:'Piratas',viking:'Vikings'};$('#temas').innerHTML=Object.keys(TEMAS).map(k=>{const o=tema;tema=k;const ic=shipIcon('E','#ff5a36',22);tema=o;return `<button data-a="tema" data-v="${k}" class="${k===tema?'on':''}" aria-pressed="${k===tema}">${ic}<span>${tl[k]}</span></button>`}).join('')}$('#scene').hidden=false;$('#scr-menu').hidden=false;$('#camp').innerHTML=campHtml();const d=getCamp();$('#campb').innerHTML='Campanha solo<small>'+(d>=MIS.length?'completa: rejogue as missões':'Missão '+(d+1)+' de '+MIS.length+': '+MIS[d].n)+'</small>';
+function showHome(){const s=ui.scr;{const tl={aco:'Marinha de Aço',pirata:'Piratas',viking:'Vikings'};$('#temas').innerHTML=Object.keys(TEMAS).map(k=>{const o=tema;tema=k;const ic=shipIcon('E','#ff5a36',22);tema=o;return `<button data-a="tema" data-v="${k}" class="${k===tema?'on':''}" aria-pressed="${k===tema}">${ic}<span>${tl[k]}</span></button>`}).join('')}$('#scene').hidden=false;$('#scr-menu').hidden=false;const d=getCamp();$('#campb').innerHTML='Campanha solo<small>'+(d>=MIS.length?'completa: rejogue as missões':'Missão '+(d+1)+' de '+MIS.length+': '+MIS[d].n)+'</small>';
  const iv=$('#invite');iv.hidden=!invite;if(invite)iv.textContent=`Convite para a sala ${invite}. Digite seu nome e toque em Entrar na sala.`;}
 function render(force){hud();const home=!(local||R);$('#home').hidden=!home;$('#room').hidden=home;if(home){showHome();return}
  const key=JSON.stringify(G,(k,v)=>k==='left'?undefined:v)+myPeer;if(!force&&key===lastKey)return;lastKey=key;
@@ -832,7 +832,7 @@ const online=()=>!!R&&!local;
 function openNav(v,o){nav={v:v||'main',tut:0,room:false,...(o||{})};drawNav();setTimeout(()=>{const b=$('#navc button');b&&b.focus()},0)}
 function closeNav(){nav=null;$('#nav').hidden=true}
 function drawNav(){const el=$('#nav');if(!nav){el.hidden=true;return}el.hidden=false;const inRoom=local||R;
- const ttl={main:'Menu',share:'Compartilhar',tut:'Como jogar',fleet:'Navios',leave:'Sair da partida?'}[nav.v];
+ const ttl={main:'Menu',share:'Compartilhar',tut:'Como jogar',fleet:'Navios',leave:'Sair da partida?',camp:'Campanha solo'}[nav.v];
  let h=`<div class="nh"><h2>${ttl}</h2><button data-a="nclose">Fechar</button></div>`;
  if(nav.v==='main')h+=`<div class="nlist">${inRoom?'<button data-a="nclose">Voltar ao jogo<small>'+(local?'treino contra bots':'sala '+esc(code))+'</small></button>':''}
   <button data-a="nshare">Compartilhar o jogo<small>QR code para abrir no celular</small></button>
@@ -840,14 +840,15 @@ function drawNav(){const el=$('#nav');if(!nav){el.hidden=true;return}el.hidden=f
   <button data-a="ntut">Como jogar<small>tutorial em 6 passos</small></button>
   <button data-a="nfleet">Navios<small>formatos e habilidades</small></button>
   ${inRoom?'<button data-a="nleave" class="danger">Sair da sala<small>volta para a tela inicial</small></button>':''}</div>`;
- else if(nav.v==='share'){const rm=nav.room&&online(),u=rm?roomLink():ARTURL;nav.u=u;
+ else if(nav.v==='share'){const rm=nav.room&&online(),u=rm?roomLink():SITEURL;nav.u=u;
   h+=`${online()?`<div class="tabs"><button data-a="nsg" class="${rm?'':'on'}">Link do jogo</button><button data-a="nsr" class="${rm?'on':''}">Esta sala (${esc(code)})</button></div>`:''}
   <div class="share"><div class="qr">${qrSvg(u)}</div><div><p>${rm?'Escaneando este QR, a pessoa abre o Armada já dentro da sala '+esc(code)+'.':'Aponte a câmera do celular para este QR para abrir o Armada.'}</p><p class="link">${esc(u)}</p>
   <div class="row"><button class="pri" data-a="ncopy">Copiar link</button></div>
-  <small>Para abrir, a pessoa precisa estar logada no Claude e ter acesso a esta página. Para jogar online o acesso tem que ser de Colaborador: libere no botão Compartilhar do Claude, no topo da página do jogo.</small></div></div>`}
+  <small>${rm?'O convite da sala abre no Claude: a pessoa precisa estar logada e ter acesso de Colaborador a esta página.':'Abre em qualquer celular ou computador, sem precisar de conta.'}</small></div></div>`}
  else if(nav.v==='tut'){const S=tutSteps(),i=Math.max(0,Math.min(nav.tut,S.length-1)),st=S[i],last=i===S.length-1;
   h+=`<div class="tstep"><div class="tvis">${st.v}</div><div class="ttext"><p class="muted" style="margin:0 0 4px">Passo ${i+1} de ${S.length}</p><h3>${st.t}</h3>${st.p}</div></div>
   <div class="row"><div class="dots">${S.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><span style="flex:1"></span><button data-a="tprev"${i?'':' disabled'}>Anterior</button><button class="pri" data-a="tnext">${last?(inRoom?'Entendi':'Começar a campanha'):'Próximo'}</button></div>`}
+ else if(nav.v==='camp')h+=campHtml();
  else if(nav.v==='leave')h+=`<p style="margin:0;font-size:17px">${online()?'Você sai da sala '+esc(code)+'. Se a partida já começou, um piloto automático joga no seu lugar.':'O progresso desta partida será perdido.'}</p><div class="row"><button class="pri" data-a="nclose">Continuar jogando</button><button data-a="nleave">Sair para o menu</button></div>`;
  else h+=fleetHtml();
  $('#navc').innerHTML=h}
@@ -885,7 +886,7 @@ function act(a,b){
  else if(a==='nav')openNav('main');
  else if(a==='askleave')openNav('leave');
  else if(a==='tema'){if(b&&TEMAS[b.dataset.v]){tema=b.dataset.v;document.body.dataset.tema=tema;try{localStorage.setItem('armada.tema',tema)}catch(e){}lastKey='';render(true)}}
- else if(a==='campaign')startMission(Math.min(getCamp(),MIS.length-1));
+ else if(a==='campaign')openNav('camp');
  else if(a==='mis'){if(b)startMission(+b.dataset.m)}
  else if(a==='mnext'){if(G&&G.mis!=null)startMission(G.mis+1)}
  else if(a==='mretry'){if(G&&G.mis!=null)startMission(G.mis)}
