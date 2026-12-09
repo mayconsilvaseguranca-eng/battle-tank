@@ -252,6 +252,14 @@ body[data-tema=pirata] .board.mini,body[data-tema=viking] .board.mini{background
 
 <style>
 .place{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);grid-template-areas:"b t" "b k";grid-template-rows:auto 1fr;column-gap:24px;row-gap:12px;align-items:start}
+.pbw{position:relative}#pb{touch-action:none}#pb>i{cursor:grab}
+.bub{position:absolute;z-index:6;transform:translate(-50%,calc(-100% - 10px));display:flex;gap:6px;padding:6px;border-radius:14px;background:#f3f7fa;box-shadow:0 10px 30px #000a}
+.bub::after{content:"";position:absolute;left:var(--ax,50%);bottom:-7px;width:14px;height:14px;background:#f3f7fa;transform:translateX(-50%) rotate(45deg)}
+.bub.dn{transform:translate(-50%,10px)}.bub.dn::after{bottom:auto;top:-7px}
+.bub[hidden]{display:none}
+.bub button{min-height:46px;min-width:46px;padding:6px 10px;border-radius:10px;background:#fff;border:1px solid #c9d6de;color:#0b2230;box-shadow:none}
+.bub button.pri{background:linear-gradient(#ff7a4f,#e8412c);color:#fff;border-color:#e8412c;font-weight:700}
+.bub button:disabled{opacity:.4}
 .ptop{grid-area:t}.pboard{grid-area:b}.ptools{grid-area:k;display:grid;gap:10px}
 .ptop p{margin:6px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -742,7 +750,17 @@ function lobbyHtml(){const c=G.cfg,host=amHost()&&G.h===myPeer,n=G.p.length,team
 function plRow(p){const i=G.p.indexOf(p);return `<div class="pl" style="--tc:${pcol(i)}"><span class="dot"></span><span>${esc(p.n)}</span><span class="tag">${p.id===myPeer?'você':p.b?'bot':p.id===G.h?'anfitrião':''}</span></div>`}
 
 /* posicionamento */
-function plInit(){if(ui.plId===G.gid)return;ui.plId=G.gid;ui.pl={s:{},cur:G.fs[0],o:0};ui.sentF=null}
+function plInit(){if(ui.plId===G.gid)return;ui.plId=G.gid;ui.pl={s:{},cur:null,o:0,pa:-1,drag:null};ui.sentF=null;plPick(G.fs[0])}
+function plDims(t,o){const p=orient(SH[t].c,o);return [Math.max(...p.map(c=>c[0]))+1,Math.max(...p.map(c=>c[1]))+1]}
+function plFit(t,a,o){const g=G.g,[w,h]=plDims(t,o);let x=a%g,y=a/g|0;x=Math.max(0,Math.min(x,g-w));y=Math.max(0,Math.min(y,g-h));return y*g+x}
+function plValid(t,a,o){const cs=cellsAt(t,a,o,G.g);if(!cs)return false;const oc=plOcc(t);return !cs.some(c=>oc[c])}
+function plFree(t,o){const g=G.g,m=(g-1)/2,all=[...Array(g*g).keys()].sort((p,q)=>Math.hypot(p%g-m,(p/g|0)-m)-Math.hypot(q%g-m,(q/g|0)-m));
+ for(const oo of [o,o^1,(o+2)&3,(o+3)&3])for(const a of all)if(plValid(t,a,oo))return [a,oo];return [-1,o]}
+function plPick(t){const pl=ui.pl;if(!t){pl.cur=null;pl.pa=-1;return}
+ if(pl.s[t]){pl.cur=t;pl.o=pl.s[t].o;pl.pa=pl.s[t].a;delete pl.s[t];return}
+ pl.cur=t;const [a,o]=plFree(t,pl.o&4?0:0);pl.pa=a;pl.o=o}
+function plConfirm(){const pl=ui.pl;if(!pl.cur||pl.pa<0)return;if(!plValid(pl.cur,pl.pa,pl.o)){flash('Não dá: sobrepõe outro navio.');return}
+ pl.s[pl.cur]={a:pl.pa,o:pl.o};plPick([...G.fs].find(t=>!pl.s[t])||null);render(true)}
 function plOcc(ex){const o={};for(const [t,v] of Object.entries(ui.pl.s)){if(t===ex)continue;(cellsAt(t,v.a,v.o,G.g)||[]).forEach(c=>o[c]=t)}return o}
 function placeHtml(){const i=myIdx();
  if(i<0)return `<section class="band lobby"><h2>Partida em posicionamento</h2><p class="muted">Você está assistindo. Entre na próxima partida.</p></section>`;
@@ -750,20 +768,26 @@ function placeHtml(){const i=myIdx();
  const lst=[...G.fs].map(t=>`<button data-ship="${t}" class="chip ${ui.pl.cur===t?'on':''} ${ui.pl.s[t]?'done':''}"${dis}>${shipIcon(t,pcol(i),11)}<span>${NAME(t)}</span></button>`).join('');
  const all=[...G.fs].every(t=>ui.pl.s[t]),cur=ui.pl.cur;
  return `<section class="band place">
- <div class="ptop"><h2>${rd?'Frota pronta':'Posicione sua frota'}</h2><p class="muted">${rd?'Aguardando os outros almirantes.':cur?`Colocando: <b>${NAME(cur)}</b>. ${ptr==='mouse'?'Clique no mar.':'Toque no mar para ver, toque de novo para fixar.'}`:'Toque num navio já posto para mover, ou em Pronto.'}</p></div>
- <div class="pboard">${boardDiv(G.g,'',[],{big:true,id:'pb'})}</div>
+ <div class="ptop"><h2>${rd?'Frota pronta':'Posicione sua frota'}</h2><p class="muted">${rd?'Aguardando os outros almirantes.':cur?`<b>${NAME(cur)}</b>: arraste para mover, gire no balão e toque em OK.`:all?'Tudo no lugar! Arraste um navio para mudar, ou toque em Pronto.':'Toque num navio da lista para colocá-lo.'}</p></div>
+ <div class="pboard"><div class="pbw">${boardDiv(G.g,'',[],{big:true,id:'pb'})}<div class="bub" id="bub" hidden><button data-a="prot" aria-label="Girar"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-a="pflip" aria-label="Espelhar"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M9 7L4 12l5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-a="pdel" aria-label="Tirar do mar"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="pri" data-a="pok" aria-label="Confirmar posição"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>OK</button></div></div></div>
  <div class="ptools">
   <div class="chips">${lst}</div>
   <div class="pbtns"><button data-a="rot"${dis}>Girar</button><button data-a="flip"${dis}>Espelhar</button><button data-a="rnd"${dis}>Aleatório</button><button data-a="clr"${dis}>Limpar</button><button class="pri" data-a="ready"${rd||!all?' disabled':''}>${rd?'Enviada':ui.sentF?'Enviando…':'Pronto'}</button></div>
   <p class="state">${nr}/${G.p.length} prontos. Quem não terminar no tempo recebe uma frota aleatória.</p>
  </div></section>`}
-function paintPlace(){const el=$('#pb');if(!el)return;const g=G.g,i=myIdx();if(i<0)return;const P=G.p[i],col=pcol(i);
- let list;if(P.rd)list=(parseFleet(P.f,g,G.fs)||[]).map(s=>({t:s.t,a:s.a,o:s.o,c:col}));
- else list=Object.entries(ui.pl.s).filter(([t])=>t!==ui.pl.cur).map(([t,v])=>({t,a:v.a,o:v.o,c:col}));
- const occ=P.rd?{}:plOcc(ui.pl.cur);let ghost=[],bad=false;
- if(!P.rd&&ui.pl.cur&&ui.hov>=0){const cs=cellsAt(ui.pl.cur,ui.hov,ui.pl.o,g);if(cs){ghost=cs;bad=cs.some(c=>occ[c]);if(!bad)list.push({t:ui.pl.cur,a:ui.hov,o:ui.pl.o,c:col,gh:1})}else{ghost=[ui.hov];bad=true}}
+function paintPlace(){const el=$('#pb');if(!el)return;const g=G.g,i=myIdx();if(i<0)return;const P=G.p[i],col=pcol(i),pl=ui.pl,bub=$('#bub');
+ let list,cells=[],bad=false;
+ if(P.rd)list=(parseFleet(P.f,g,G.fs)||[]).map(s=>({t:s.t,a:s.a,o:s.o,c:col}));
+ else{list=Object.entries(pl.s).map(([t,v])=>({t,a:v.a,o:v.o,c:col}));
+  if(pl.cur&&pl.pa>=0){cells=cellsAt(pl.cur,pl.pa,pl.o,g)||[];bad=!plValid(pl.cur,pl.pa,pl.o);list.push({t:pl.cur,a:pl.pa,o:pl.o,c:col,gh:bad?0:1})}}
  el.querySelector('svg.ov').outerHTML=artSvg(g,'',list);
- const gs=new Set(ghost);el.querySelectorAll('i').forEach((e,c)=>{e.className=gs.has(c)?(bad?'pv bad':'pv'):''})}
+ const cs=new Set(cells);el.querySelectorAll('i').forEach((e,c)=>{e.className=cs.has(c)?(bad?'pv bad':'pv'):''});
+ if(!bub)return;
+ if(P.rd||!cells.length||pl.drag){bub.hidden=true;return}
+ const xs=cells.map(c=>c%g),ys=cells.map(c=>c/g|0),mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys);
+ const up=mny>=1.6;
+ bub.hidden=false;{const W=el.clientWidth,ctr=(mnx+mxx+1)/2/g*W,half=bub.offsetWidth/2,L=Math.max(half+2,Math.min(W-half-2,ctr));bub.style.left=L+'px';bub.style.setProperty('--ax',Math.max(14,Math.min(bub.offsetWidth-14,ctr-L+half))+'px')}bub.style.top=((up?mny:mxy+1)/g*100)+'%';bub.classList.toggle('dn',!up);
+ bub.querySelector('[data-a=pok]').disabled=bad}
 
 /* batalha */
 function targetOK(t){const mi=myIdx();return mi>=0&&G.p[mi].a&&G.p[t]&&G.p[t].a&&!same(mi,t)&&G.lk[t]<limit()}
@@ -856,8 +880,19 @@ function drawNav(){const el=$('#nav');if(!nav){el.hidden=true;return}el.hidden=f
 /* ---------- eventos ---------- */
 function nameOK(){me.n=clean($('#nm').value);if(!me.n){flash('Digite seu nome primeiro.');$('#nm').focus();return false}try{localStorage.setItem('armada.n',me.n)}catch(e){}return true}
 function leave(){if(R){R.leave().catch(()=>{});R=null}local=false;G=null;H=null;myPeer=null;creator=false;code='';invite='';ui.sel=-1;ui.pend=null;ui.scr='menu';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render(true)}
-document.addEventListener('pointerdown',e=>{ptr=e.pointerType||'mouse'});
-document.addEventListener('pointermove',e=>{if(ptr!=='mouse')return;const c=e.target.closest('#bb>i,#pb>i');const v=c?+c.dataset.c:-1;if(v!==ui.hov){ui.hov=v;if(G&&G.ph==='place')paintPlace();else if(G)paintPreview()}});
+document.addEventListener('pointerdown',e=>{ptr=e.pointerType||'mouse';
+ const cell=e.target.closest('#pb>i');if(!cell||!G||G.ph!=='place'||!ui.pl)return;const i=myIdx();if(i<0||G.p[i].rd||ui.sentF)return;
+ const pl=ui.pl,g=G.g,c=+cell.dataset.c,cx=c%g,cy=c/g|0;
+ const pend=pl.cur&&pl.pa>=0?(cellsAt(pl.cur,pl.pa,pl.o,g)||[]):[];
+ if(!pend.includes(c)){const oc=plOcc(null);if(oc[c]){plPick(oc[c])}else if(pl.cur){pl.pa=plFit(pl.cur,c,pl.o);paintPlace();return}else return}
+ const ax=pl.pa%g,ay=pl.pa/g|0;pl.drag={dx:cx-ax,dy:cy-ay,id:e.pointerId};e.preventDefault();paintPlace()});
+document.addEventListener('pointermove',e=>{const pl=ui.pl;if(!pl||!pl.drag||!G||G.ph!=='place')return;
+ const el=document.elementFromPoint(e.clientX,e.clientY),cell=el&&el.closest&&el.closest('#pb>i');if(!cell)return;
+ const g=G.g,c=+cell.dataset.c,x=c%g-pl.drag.dx,y=(c/g|0)-pl.drag.dy,a=plFit(pl.cur,Math.max(0,y)*g+Math.max(0,x),pl.o);
+ if(a!==pl.pa){pl.pa=a;paintPlace()}});
+const endDrag=()=>{if(ui.pl&&ui.pl.drag){ui.pl.drag=null;render(true)}};
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+document.addEventListener('pointermove',e=>{if(ptr!=='mouse')return;const c=e.target.closest('#bb>i,#pb>i');const v=c?+c.dataset.c:-1;if(v!==ui.hov){ui.hov=v;if(G&&G.ph==='place'){}else if(G)paintPreview()}});
 document.addEventListener('change',e=>{const s=e.target.closest('[data-cfg]');if(!s||!G||!H)return;G.cfg[s.dataset.cfg]=isNaN(+s.value)?s.value:+s.value;H.lp='';syncLobby();H.dirty=true;bcast()});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select'))return;const k=e.key.toLowerCase();if(nav&&(k==='r'||k==='f'))return;if(k==='r')act('rot');if(k==='f')act('flip');
  if(nav&&nav.v==='tut'){if(e.key==='ArrowRight')act('tnext');if(e.key==='ArrowLeft')act('tprev')}});
@@ -867,15 +902,11 @@ document.addEventListener('click',e=>{if(e.target.id==='nav'){closeNav();return}
  if(b.dataset.k){ui.k=b.dataset.k;render(true);return}
  if(b.dataset.t!=null){ui.sel=+b.dataset.t;ui.hov=-1;render(true);return}
  if(b.dataset.tm!=null){me.tm=+b.dataset.tm;pres();return}
- if(b.dataset.ship){ui.pl.cur=b.dataset.ship;if(ui.pl.s[ui.pl.cur]){ui.pl.o=ui.pl.s[ui.pl.cur].o;delete ui.pl.s[ui.pl.cur]}render(true);return}
+ if(b.dataset.ship){const pl=ui.pl;if(pl.cur&&pl.pa>=0&&pl.cur!==b.dataset.ship&&plValid(pl.cur,pl.pa,pl.o))pl.s[pl.cur]={a:pl.pa,o:pl.o};plPick(b.dataset.ship);render(true);return}
  const c=+b.dataset.c;
- if(ptr!=='mouse'&&ui.hov!==c){ui.hov=c;if(G.ph==='place')paintPlace();else paintPreview();return}
+ if(G.ph==='place')return;if(ptr!=='mouse'&&ui.hov!==c){ui.hov=c;paintPreview();return}
  ui.hov=c;if(G.ph==='place')placeClick(c);else battleClick(c)});
-function placeClick(c){const i=myIdx();if(i<0||G.p[i].rd||ui.sentF)return;const pl=ui.pl;
- if(!pl.cur){const occ=plOcc(null);if(occ[c]){pl.cur=occ[c];pl.o=pl.s[pl.cur].o;delete pl.s[pl.cur];render(true)}return}
- const cs=cellsAt(pl.cur,c,pl.o,G.g),occ=plOcc(pl.cur);
- if(!cs||cs.some(x=>occ[x])){flash(cs?'Sobrepõe outro navio.':'Não cabe aí: gire ou mova.');return}
- pl.s[pl.cur]={a:c,o:pl.o};pl.cur=[...G.fs].find(t=>!pl.s[t])||null;render(true)}
+function placeClick(c){}
 function battleClick(c){const mi=myIdx();if(mi<0||G.ph!=='battle'||G.in[mi]==='1'||ui.pend)return;
  if(!targetOK(ui.sel)){flash(same(mi,ui.sel)?'Não dá para atirar em aliado.':G.p[ui.sel].a?'Alvo lotado nesta rodada (limite de tiros).':'Esse jogador já afundou.');return}
  const a=curAct();if(a.k==='shot'&&G.bd[ui.sel][c]!=='.'){flash('Essa casa já foi atingida.');return}
@@ -908,10 +939,12 @@ function act(a,b){
  else if(a==='copylink')copy(roomLink(),'Link da sala copiado.');
  else if(a==='start'){if(H){startGame();bcast()}}
  else if(a==='again'){if(H){G.ph='lobby';G.r=0;H.lp='';syncLobby();bcast()}}
- else if(a==='rot'){if(G&&G.ph==='place'&&ui.pl){ui.pl.o=(ui.pl.o&4)|((ui.pl.o+1)&3);render(true)}else if(G&&G.ph==='battle'){ui.o=(ui.o+1)&3;render(true)}}
- else if(a==='flip'){if(G&&G.ph==='place'&&ui.pl){ui.pl.o^=4;render(true)}}
- else if(a==='rnd'){if(ui.pl){ui.pl.s={};randomFleet(G.g,G.fs).forEach(s=>ui.pl.s[s.t]={a:s.a,o:s.o});ui.pl.cur=null;render(true)}}
- else if(a==='clr'){if(ui.pl){ui.pl.s={};ui.pl.cur=G.fs[0];render(true)}}
+ else if(a==='rot'||a==='prot'){if(G&&G.ph==='place'&&ui.pl){const pl=ui.pl;if(!pl.cur)return;pl.o=(pl.o&4)|((pl.o+1)&3);if(pl.pa>=0)pl.pa=plFit(pl.cur,pl.pa,pl.o);paintPlace()}else if(G&&G.ph==='battle'){ui.o=(ui.o+1)&3;render(true)}}
+ else if(a==='flip'||a==='pflip'){if(G&&G.ph==='place'&&ui.pl&&ui.pl.cur){const pl=ui.pl;pl.o^=4;if(pl.pa>=0)pl.pa=plFit(pl.cur,pl.pa,pl.o);paintPlace()}}
+ else if(a==='pok')plConfirm();
+ else if(a==='pdel'){if(ui.pl){ui.pl.pa=-1;ui.pl.cur=null;render(true)}}
+ else if(a==='rnd'){if(ui.pl){ui.pl.s={};randomFleet(G.g,G.fs).forEach(s=>ui.pl.s[s.t]={a:s.a,o:s.o});ui.pl.cur=null;ui.pl.pa=-1;render(true)}}
+ else if(a==='clr'){if(ui.pl){ui.pl.s={};ui.pl.cur=null;plPick(G.fs[0]);render(true)}}
  else if(a==='ready'){const f=[...G.fs].map(t=>({t,a:ui.pl.s[t].a,o:ui.pl.s[t].o}));const s=enc(f);if(!parseFleet(s,G.g,G.fs)){flash('Frota inválida.');return}ui.sentF=s;ui.lastF=Date.now();send('fleet',{e:G.e,f:s});render(true)}}
 
 /* ---------- vitrines ---------- */
